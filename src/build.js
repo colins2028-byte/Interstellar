@@ -8,7 +8,6 @@ import chalk from "chalk";
 import "dotenv/config";
 import JavaScriptObfuscator from "javascript-obfuscator";
 import { minify } from "terser";
-import { ghGamesProxies } from "./games.js";
 import { injectVersionInfo, resolveVersionInfo, VERSION_TOKEN_COUNT } from "./version.js";
 
 const OBFUSCATOR_PROMO_PATTERN = /\[javascript-obfuscator\]|JavaScript Obfuscator Pro|obfuscator\.io/i;
@@ -117,8 +116,9 @@ async function removeGhGames(gamesPath) {
 }
 
 function buildRedirects(pageRoutes) {
-  // Cloudflare Pages cannot proxy the GitHub game stores
-  const rules = PLATFORM === "cloudflare-pages" ? [] : Object.entries(ghGamesProxies()).map(([prefix, target]) => [`${prefix}*`, `${target}:splat`, "200"]);
+  // Cloudflare Pages cannot proxy the GitHub game stores. On Netlify the gh-games edge function
+  // proxies them instead, because a plain redirect proxy passes through GitHub's text/plain type.
+  const rules = [];
   const tokenFile = token => `${token}.html`;
   rules.push(["/", tokenFile(pageRoutes["/home"]), "200"]);
   rules.push(["/play.html", tokenFile(pageRoutes["/games"]), "200"], ["/.runtime/*", "/404.html", "404!"]);
